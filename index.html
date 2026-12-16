@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AETHER // Modern Visual & Poster Studio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: #09090b;
+      color: #fafafa;
+      min-height: 100vh;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+    }
+    .studio {
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+    .preview-card {
+      background: #121216;
+      border: 1px solid #27272a;
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    canvas {
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 4 / 5;
+      border-radius: 14px;
+      background: #18181b;
+      display: block;
+    }
+    .controls-card {
+      background: #121216;
+      border: 1px solid #27272a;
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #27272a;
+    }
+    .brand h1 { font-size: 1.05rem; letter-spacing: 1px; font-weight: 800; }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #fff;
+    }
+    .group { margin-bottom: 13px; }
+    label { display: block; font-size: 0.76rem; color: #a1a1aa; margin-bottom: 5px; font-weight: 600; }
+    input[type="text"], select {
+      width: 100%;
+      background: #18181b;
+      color: #fafafa;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: #a855f7; }
+    input[type="range"] { width: 100%; accent-color: #ec4899; }
+
+    .upload-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: #27272a;
+      border: 1px dashed #52525b;
+      color: #f4f4f5;
+      padding: 11px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .upload-btn:hover { border-color: #ec4899; }
+    input[type="file"] { display: none; }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .preset-btn {
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      color: #e4e4e7;
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .export-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.4px;
+      color: #fff;
+      background: linear-gradient(135deg, #ec4899, #6366f1);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <div class="preview-card">
+      <canvas id="posterCanvas" width="800" height="1000"></canvas>
+    </div>
+
+    <div class="controls-card">
+      <div class="brand">
+        <h1>AETHER STUDIO</h1>
+        <span class="badge">4:5 POSTER ENGINE</span>
+      </div>
+
+      <label class="upload-btn">
+        + Upload Your Own Photo
+        <input type="file" id="photoInput" accept="image/*" />
+      </label>
+
+      <div class="group">
+        <label>Color Grade &amp; Aesthetic</label>
+        <div class="presets">
+          <button class="preset-btn active" onclick="setGrade('cyber', this)">Neon Tokyo</button>
+          <button class="preset-btn" onclick="setGrade('sunset', this)">Golden Film</button>
+          <button class="preset-btn" onclick="setGrade('mono', this)">Noir Silver</button>
+          <button class="preset-btn" onclick="setGrade('emerald', this)">Matrix Mint</button>
+          <button class="preset-btn" onclick="setGrade('crimson', this)">Velvet Red</button>
+          <button class="preset-btn" onclick="setGrade('clean', this)">Natural Pro</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label for="headlineInput">Main Editorial Headline</label>
+        <input type="text" id="headlineInput" value="MIDNIGHT EDITION" maxlength="28" oninput="renderPoster()" />
+      </div>
+
+      <div class="group">
+        <label for="subInput">Sub-Caption / Handle</label>
+        <input type="text" id="subInput" value="ISSUE 09 // VISUAL ARCHIVE" maxlength="40" oninput="renderPoster()" />
+      </div>
+
+      <div class="group">
+        <label>Film Grain &amp; Halftone Texture: <span id="grainVal">25%</span></label>
+        <input type="range" id="grainSlider" min="0" max="80" value="25" oninput="renderPoster()" />
+      </div>
+
+      <div class="group">
+        <label>Glass Card Blur Overlay: <span id="glassVal">70%</span></label>
+        <input type="range" id="glassSlider" min="0" max="100" value="70" oninput="renderPoster()" />
+      </div>
+
+      <button class="export-btn" onclick="exportPoster()">Download High-Res PNG</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('posterCanvas');
+    const ctx = canvas.getContext('2d');
+    let userImg = null;
+    let currentGrade = 'cyber';
+
+    const GRADES = {
+      cyber:   { c1: '#090d24', c2: '#ec4899', c3: '#38bdf8', accent: '#f472b6', overlay: 'rgba(236, 72, 153, 0.24)' },
+      sunset:  { c1: '#1c0f0a', c2: '#f97316', c3: '#facc15', accent: '#fbbf24', overlay: 'rgba(249, 115, 22, 0.24)' },
+      mono:    { c1: '#09090b', c2: '#52525b', c3: '#e4e4e7', accent: '#ffffff', overlay: 'rgba(24, 24, 27, 0.35)' },
+      emerald: { c1: '#041410', c2: '#10b981', c3: '#a3e635', accent: '#34d399', overlay: 'rgba(16, 185, 129, 0.22)' },
+      crimson: { c1: '#170509', c2: '#e11d48', c3: '#fb7185', accent: '#fda4af', overlay: 'rgba(225, 29, 72, 0.25)' },
+      clean:   { c1: '#111827', c2: '#3b82f6', c3: '#93c5fd', accent: '#60a5fa', overlay: 'rgba(15, 23, 42, 0.12)' }
+    };
+
+    document.getElementById('photoInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => { userImg = img; renderPoster(); };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function setGrade(grade, btn) {
+      currentGrade = grade;
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderPoster();
+    }
+
+    function drawCoverImage(img) {
+      const cw = canvas.width, ch = canvas.height;
+      const ir = img.width / img.height;
+      const cr = cw / ch;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (ir > cr) {
+        sw = img.height * cr;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / cr;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+    }
+
+    function renderPoster() {
+      const w = canvas.width, h = canvas.height;
+      const g = GRADES[currentGrade];
+      const grain = parseInt(document.getElementById('grainSlider').value, 10);
+      const glass = parseInt(document.getElementById('glassSlider').value, 10);
+      document.getElementById('grainVal').textContent = `${grain}%`;
+      document.getElementById('glassVal').textContent = `${glass}%`;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (userImg) {
+        ctx.save();
+        ctx.filter = currentGrade === 'mono' ? 'grayscale(100%) contrast(120%)' : 'contrast(112%) saturate(120%)';
+        drawCoverImage(userImg);
+        ctx.restore();
+
+        ctx.fillStyle = g.overlay;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        // Built-in modern gradient & geometric poster artwork when no photo is uploaded
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, g.c1);
+        bg.addColorStop(0.55, g.c2);
+        bg.addColorStop(1, g.c3);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Bold editorial sun/orb
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.38, 230, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Architectural horizon lines
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 9; i++) {
+          const y = h * 0.52 + i * 24;
+          ctx.beginPath();
+          ctx.moveTo(60, y);
+          ctx.lineTo(w - 60, y);
+          ctx.stroke();
+        }
+      }
+
+      // Vignette frame
+      const vig = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.78);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.62)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle film grain specks
+      if (grain > 0) {
+        const count = grain * 45;
+        for (let i = 0; i < count; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+      }
+
+      // Editorial border frame
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(36, 36, w - 72, h - 72);
+
+      // Top metadata strip
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.fillText('AETHER // VISUAL EDITION', 64, 84);
+      ctx.fillStyle = g.accent;
+      ctx.fillText('2026', w - 120, 84);
+
+      // Bottom frosted glass typography card
+      const cardAlpha = (glass / 100) * 0.78;
+      if (cardAlpha > 0.02) {
+        ctx.fillStyle = `rgba(10, 10, 14, ${cardAlpha})`;
+        ctx.beginPath();
+        ctx.roundRect(56, h - 250, w - 112, 184, 22);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      const headline = (document.getElementById('headlineInput').value || 'MIDNIGHT EDITION').toUpperCase();
+      const sub = (document.getElementById('subInput').value || 'ISSUE 09 // VISUAL ARCHIVE').toUpperCase();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 46px system-ui, sans-serif';
+      ctx.fillText(headline, 86, h - 165, w - 172);
+
+      ctx.fillStyle = g.accent;
+      ctx.font = '700 22px system-ui, sans-serif';
+      ctx.fillText(sub, 86, h - 112, w - 172);
+    }
+
+    function exportPoster() {
+      const link = document.createElement('a');
+      link.download = 'aether-poster.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    renderPoster();
+  </script>
+</body>
+  </html>
+  
